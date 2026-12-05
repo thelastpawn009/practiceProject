@@ -68,7 +68,7 @@ public class TodoServiceImpl implements TodoService {
     public Task getTask(String userId, String taskId) {
         requireIds(userId, taskId);
         return taskRepository.findById(userId, taskId)
-                .filter(Task::isOpen)
+                .filter(task -> task.getStatus() == TaskStatus.PENDING)
                 .orElseThrow(() -> notFound(userId, taskId));
     }
 
@@ -142,7 +142,7 @@ public class TodoServiceImpl implements TodoService {
         SortOrder effectiveOrder = order != null ? order : SortOrder.ASC;
         LocalDateTime now = now();
         return taskRepository.findAllByUser(userId).stream()
-                .filter(Task::isOpen)
+                .filter(task -> task.getStatus() == TaskStatus.PENDING)
                 .filter(task -> effectiveFilter.matches(task, now))
                 .sorted(effectiveSort.comparator(effectiveOrder))
                 .toList();
@@ -185,7 +185,7 @@ public class TodoServiceImpl implements TodoService {
 
     private Task findOpenTask(String userId, String taskId) {
         Task task = taskRepository.findById(userId, taskId).orElseThrow(() -> notFound(userId, taskId));
-        if (!task.isOpen()) {
+        if (task.getStatus() != TaskStatus.PENDING) {
             throw illegalState("Task " + taskId + " is already " + task.getStatus());
         }
         return task;

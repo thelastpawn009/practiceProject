@@ -26,16 +26,12 @@ public class Task {
     private LocalDateTime createdAt;
     private LocalDateTime closedAt;
 
-    public boolean isOpen() {
-        return status == TaskStatus.PENDING;
-    }
-
     public boolean isScheduledAt(LocalDateTime now) {
         return startDate != null && startDate.isAfter(now);
     }
 
     public boolean isOverdueAt(LocalDateTime now) {
-        return isOpen() && deadline != null && deadline.isBefore(now);
+        return status == TaskStatus.PENDING && deadline != null && deadline.isBefore(now);
     }
 
     // ASSUMPTION: "spilled over" = deadline has passed and the task was still open at the deadline
