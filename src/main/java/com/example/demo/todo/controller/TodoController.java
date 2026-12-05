@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,44 +29,45 @@ import java.util.Set;
 
 import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME;
 
-// ASSUMPTION: the user is identified by the userId in the path (no authentication).
+// ASSUMPTION: the caller is identified by the X-User-Id header (no authentication is being used in this impl, but ideally should be).
 @RestController
-@RequestMapping("/users/{userId}")
 @RequiredArgsConstructor
 public class TodoController {
+
+    private static final String USER_HEADER = "X-User-Id";
 
     private final TodoService todoService;
 
     @PostMapping("/tasks")
     @ResponseStatus(HttpStatus.CREATED)
-    public Task addTask(@PathVariable String userId, @RequestBody TaskRequest request) {
+    public Task addTask(@RequestHeader(USER_HEADER) String userId, @RequestBody TaskRequest request) {
         return todoService.addTask(request.toTask(userId, null));
     }
 
     @GetMapping("/tasks/{taskId}")
-    public Task getTask(@PathVariable String userId, @PathVariable String taskId) {
+    public Task getTask(@RequestHeader(USER_HEADER) String userId, @PathVariable String taskId) {
         return todoService.getTask(userId, taskId);
     }
 
     // ASSUMPTION: PUT replaces all editable fields; sending status COMPLETED or REMOVED completes/removes the task.
     @PutMapping("/tasks/{taskId}")
-    public Task modifyTask(@PathVariable String userId, @PathVariable String taskId, @RequestBody TaskRequest request) {
+    public Task modifyTask(@RequestHeader(USER_HEADER) String userId, @PathVariable String taskId, @RequestBody TaskRequest request) {
         return todoService.modifyTask(request.toTask(userId, taskId));
     }
 
     @PostMapping("/tasks/{taskId}/complete")
-    public Task completeTask(@PathVariable String userId, @PathVariable String taskId) {
+    public Task completeTask(@RequestHeader(USER_HEADER) String userId, @PathVariable String taskId) {
         return todoService.completeTask(userId, taskId);
     }
 
     @DeleteMapping("/tasks/{taskId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void removeTask(@PathVariable String userId, @PathVariable String taskId) {
+    public void removeTask(@RequestHeader(USER_HEADER) String userId, @PathVariable String taskId) {
         todoService.removeTask(userId, taskId);
     }
 
     @GetMapping("/tasks")
-    public List<Task> listTasks(@PathVariable String userId,
+    public List<Task> listTasks(@RequestHeader(USER_HEADER) String userId,
                                 @RequestParam(required = false) Set<String> tags,
                                 @RequestParam(defaultValue = "ACTIVE_ONLY") TaskFilter.Visibility visibility,
                                 @RequestParam(defaultValue = "false") boolean overdueOnly,
@@ -84,14 +85,14 @@ public class TodoController {
     }
 
     @GetMapping("/activity-log")
-    public List<Activity> getActivityLog(@PathVariable String userId,
+    public List<Activity> getActivityLog(@RequestHeader(USER_HEADER) String userId,
                                          @RequestParam(required = false) @DateTimeFormat(iso = DATE_TIME) LocalDateTime from,
                                          @RequestParam(required = false) @DateTimeFormat(iso = DATE_TIME) LocalDateTime to) {
         return todoService.getActivityLog(userId, new TimePeriod(from, to));
     }
 
     @GetMapping("/statistics")
-    public Statistics getStatistics(@PathVariable String userId,
+    public Statistics getStatistics(@RequestHeader(USER_HEADER) String userId,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DATE_TIME) LocalDateTime from,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DATE_TIME) LocalDateTime to) {
         return todoService.getStatistics(userId, new TimePeriod(from, to));
