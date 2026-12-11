@@ -18,7 +18,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +35,6 @@ public class TodoServiceImpl implements TodoService {
 
     private final TaskRepository taskRepository;
     private final ActivityLogRepository activityLogRepository;
-    private final Clock clock;
 
     private final AtomicLong idSequence = new AtomicLong();
     private final Map<String, Object> userLocks = new ConcurrentHashMap<>();
@@ -265,6 +263,6 @@ public class TodoServiceImpl implements TodoService {
     }
 
     private LocalDateTime now() {
-        return LocalDateTime.now(clock);
+        return LocalDateTime.now();
     }
 }

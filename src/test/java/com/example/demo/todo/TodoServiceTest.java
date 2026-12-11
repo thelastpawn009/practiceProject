@@ -18,9 +18,7 @@ import com.example.demo.todo.service.TodoServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -33,19 +31,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TodoServiceTest {
 
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 9, 0);
+    private LocalDateTime now;
 
     private TodoService service;
 
     @BeforeEach
     void setUp() {
-        Clock fixedClock = Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        service = new TodoServiceImpl(new InMemoryTaskRepository(), new InMemoryActivityLogRepository(), fixedClock);
+        now = LocalDateTime.now();
+        service = new TodoServiceImpl(new InMemoryTaskRepository(), new InMemoryActivityLogRepository());
     }
 
     @Test
     void addAndGetTask() {
-        Task added = add("alice", "Write report", NOW.plusDays(1), " Work ", "urgent");
+        Task added = add("alice", "Write report", now.plusDays(1), " Work ", "urgent");
 
         assertNotNull(added.getId());
         assertEquals(TaskStatus.PENDING, added.getStatus());
@@ -55,7 +53,7 @@ class TodoServiceTest {
 
     @Test
     void modifyTaskUpdatesFieldsAndLogsChange() {
-        Task task = add("alice", "Write report", NOW.plusDays(1));
+        Task task = add("alice", "Write report", now.plusDays(1));
 
         Task modified = service.modifyTask(task.toBuilder().title("Write final report").build());
 
@@ -89,7 +87,7 @@ class TodoServiceTest {
 
     @Test
     void futureTaskIsHiddenUntilRequested() {
-        Task future = service.addTask(Task.builder().userId("alice").title("Future").startDate(NOW.plusDays(2)).build());
+        Task future = service.addTask(Task.builder().userId("alice").title("Future").startDate(now.plusDays(2)).build());
         TaskFilter includeScheduled = TaskFilter.builder().visibility(TaskFilter.Visibility.INCLUDE_SCHEDULED).build();
 
         assertTrue(service.listTasks("alice").isEmpty());
@@ -98,10 +96,10 @@ class TodoServiceTest {
 
     @Test
     void listTasksFiltersAndSorts() {
-        Task a = add("alice", "A", NOW.plusDays(5), "work");
-        Task b = add("alice", "B", NOW.plusDays(3), "work");
+        Task a = add("alice", "A", now.plusDays(5), "work");
+        Task b = add("alice", "B", now.plusDays(3), "work");
         Task c = add("alice", "C", null, "work");
-        add("alice", "D", NOW.plusDays(1), "personal");
+        add("alice", "D", now.plusDays(1), "personal");
 
         TaskFilter work = TaskFilter.builder().tags(Set.of("work")).build();
         assertEquals(List.of(b, a, c), service.listTasks("alice", work, TaskSortCriteria.DEADLINE, SortOrder.ASC));
@@ -110,12 +108,12 @@ class TodoServiceTest {
 
     @Test
     void activityLogAndStatisticsForPeriod() {
-        Task done = add("alice", "Done", NOW.plusDays(1));
-        add("alice", "Open", NOW.plusDays(2));
+        Task done = add("alice", "Done", now.plusDays(1));
+        add("alice", "Open", now.plusDays(2));
         service.completeTask("alice", done.getId());
 
-        TimePeriod today = TimePeriod.between(NOW, NOW.plusDays(1));
-        TimePeriod tomorrow = TimePeriod.between(NOW.plusDays(1), NOW.plusDays(2));
+        TimePeriod today = TimePeriod.between(now, now.plusDays(1));
+        TimePeriod tomorrow = TimePeriod.between(now.plusDays(1), now.plusDays(2));
 
         assertEquals(3, service.getActivityLog("alice", today).size());
         assertTrue(service.getActivityLog("alice", tomorrow).isEmpty());
@@ -126,8 +124,8 @@ class TodoServiceTest {
     @Test
     void invalidInputIsRejected() {
         assertThrows(InvalidTaskException.class, () -> add("alice", " ", null));
-        assertThrows(InvalidTaskException.class, () -> add("alice", "Past", NOW.minusMinutes(1)));
-        assertThrows(IllegalArgumentException.class, () -> TimePeriod.between(NOW, NOW.minusDays(1)));
+        assertThrows(InvalidTaskException.class, () -> add("alice", "Past", now.minusMinutes(1)));
+        assertThrows(IllegalArgumentException.class, () -> TimePeriod.between(now, now.minusDays(1)));
     }
 
     @Test
